@@ -8,10 +8,16 @@ PACKAGES=(qemu-guest-agent)
 SERVICES=(qemu-guest-agent.service)
 
 function pre() {
-  cp $COMMON_ROOT/cluster_notifications.sh "${MOUNT}"/etc/profile.d/
-  sed -i 's|http://%(availability_zone)s.clouds.archive.ubuntu.com/ubuntu/|https://mirrors.lcpu.dev/ubuntu/|g' "${MOUNT}"/etc/cloud/cloud.cfg
-  sed -i 's|http://security.ubuntu.com/ubuntu|https://mirrors.lcpu.dev/ubuntu|g' "${MOUNT}"/etc/cloud/cloud.cfg
-  sed -i 's|http://archive.ubuntu.com/ubuntu|https://mirrors.lcpu.dev/ubuntu|g' "${MOUNT}"/etc/cloud/cloud.cfg
+}
+
+function inchroot() {
+  apt-get update
+  apt-get install -y qemu-guest-agent
+
+  sed -i 's|http://%(availability_zone)s.clouds.archive.ubuntu.com/ubuntu/|https://mirrors.lcpu.dev/ubuntu/|g' /etc/cloud/cloud.cfg
+  sed -i 's|http://security.ubuntu.com/ubuntu|https://mirrors.lcpu.dev/ubuntu|g' /etc/cloud/cloud.cfg
+  sed -i 's|http://archive.ubuntu.com/ubuntu|https://mirrors.lcpu.dev/ubuntu|g' /etc/cloud/cloud.cfg
+
 }
 
 function post() {

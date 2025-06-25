@@ -58,3 +58,59 @@ Note, pre will be executed after the installation of packages, and post will be 
 ### mount point busy
 
 vscode git plugin will scan your working directory and cause the mount point busy. You should close vscode or change the working directory.
+
+## Filelist 系统
+
+### 简介
+
+用YAML配置文件替代build.sh中的手动文件复制和权限设置。
+
+### 使用方法
+
+在每个flavor目录下创建`files.yml`文件：
+
+```yaml
+files:
+  - src: "config.conf"
+    dest: "/etc/"
+  
+  - src: "app.service" 
+    dest: "/etc/systemd/system/"
+    mode: "644"
+    
+  - src: ".bashrc"
+    dest: "/home/user/"
+    owner: "1000:1000"
+    mode: "644"
+
+ownership:
+  - path: "/home/user"
+    owner: "1000:1000"
+    recursive: true
+```
+
+### 参数说明
+
+#### files 部分
+- `src`: 源文件（相对于flavor目录）
+- `dest`: 目标路径
+- `mode`: 文件权限（可选）
+- `owner`: 文件所有者（可选）
+- `create_dirs`: 自动创建目录（可选）
+
+#### ownership 部分
+- `path`: 目录路径
+- `owner`: 所有者
+- `recursive`: 递归设置（可选）
+
+### 示例
+
+参考：
+- `images/ubuntu24.04/ics-server/files.yml`
+- `images/almalinux8.10/eda/files.yml`
+
+### 测试
+
+```bash
+cd test
+./test-filelist.sh

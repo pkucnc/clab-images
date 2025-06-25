@@ -1,0 +1,12 @@
+[Unit]
+Description=Test Application Service
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/test-app
+Restart=always
+User=testuser
+
+[Install]
+WantedBy=multi-user.target

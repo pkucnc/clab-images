@@ -100,10 +100,35 @@ function download_source() {
   return 1
 }
 
+# run script in chroot env
+function run_script_in_chroot() {
+  local script_path="${1}"
+  if [ ! -f "${script_path}" ]; then
+    echo "Script ${script_path} does not exist."
+    return 1
+  fi
+  arch-chroot "${MOUNT}" sh -c "$(cat "${script_path}")"
+}
+
+# run function in chroot env
+function run_function_in_chroot() {
+  local function_name="${1}"
+  if [ -z "${function_name}" ]; then
+    echo "Function name is required."
+    return 1
+  fi
+  if ! type "${function_name}" &>/dev/null; then
+    echo "Function ${function_name} does not exist."
+    return 1
+  fi
+  arch-chroot "${MOUNT}" sh -c "$(declare -f "${function_name}"); ${function_name}"
+}
+
 # Helper function: create a new image from the "base" image
 # ${1} - final file
 # ${2} - pre function
-# ${3} - post function
+# ${3} - function to run in chroot
+# ${4} - post function
 function create_image() {
   local tmp_image
   tmp_image="$(basename "$(mktemp -u)")"
@@ -121,11 +146,20 @@ function create_image() {
       echo "enable ${service}" >>"${MOUNT}/usr/lib/systemd/system-preset/80-lcpu-image.preset"
     done
   fi
+  
+  # Process filelist if it exists
+  if [ -f "${FLAVOR_ROOT}/files.yml" ]; then
+    echo "Processing filelist from ${FLAVOR_ROOT}/files.yml"
+    source "${ORIG_PWD}/bin/process-filelist"
+    process_filelist "${FLAVOR_ROOT}/files.yml" "${MOUNT}" "${FLAVOR_ROOT}"
+  fi
+  
   "${2}"
+  run_function_in_chroot "${3}"
   arch-chroot "${MOUNT}" sh -c "$(os_cleanup)"
   image_cleanup
   unmount_image
-  "${3}" "${tmp_image}" "${1}"
+  "${4}" "${tmp_image}" "${1}"
   mv_to_output "${1}"
 }
 
@@ -169,8 +203,8 @@ function main() {
     exit 1
   fi
 
-  FLAVOR_ROOT="${ORIG_PWD}/images/${distribution}/${flavor}"
-  COMMON_ROOT="${ORIG_PWD}/images/common"
+  export FLAVOR_ROOT="${ORIG_PWD}/images/${distribution}/${flavor}"
+  export COMMON_ROOT="${ORIG_PWD}/images/common"
   
   # Source the common.sh file for the distro first
   if [ -f "${ORIG_PWD}/images/${distribution}/common.sh" ]; then
@@ -189,7 +223,7 @@ function main() {
   source "${ORIG_PWD}/images/${distribution}/${flavor}/build.sh"
 
   # Create the final image
-  create_image "${IMAGE_NAME}" pre post
+  create_image "${IMAGE_NAME}" pre inchroot post
 }
 
 PATH=$(pwd)/bin:$PATH

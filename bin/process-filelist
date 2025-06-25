@@ -1,0 +1,63 @@
+#!/bin/bash
+# Wrapper script to process YAML filelist using Python and execute the generated bash script
+
+set -o nounset -o errexit
+
+# Function to process filelist and execute generated script
+# ${1} - YAML filelist file path
+# ${2} - Mount point (destination root)
+# ${3} - Source root (flavor directory)
+function process_filelist() {
+    local yaml_file="${1}"
+    local mount_point="${2}"
+    local source_root="${3}"
+    
+    if [ ! -f "${yaml_file}" ]; then
+        echo "Filelist not found: ${yaml_file}, skipping file processing"
+        return 0
+    fi
+    
+    echo "Processing filelist: ${yaml_file}"
+    
+    # Generate temporary bash script
+    local temp_script
+    temp_script="$(mktemp --suffix=.sh)"
+    
+    # Cleanup function for temp script
+    cleanup_temp_script() {
+        if [ -n "${temp_script:-}" ]; then
+            rm -f "${temp_script}"
+        fi
+    }
+    trap cleanup_temp_script EXIT
+    
+    # Generate bash script using Python
+    python3 "$(dirname "${BASH_SOURCE[0]}")/process-filelist.py" \
+        "${yaml_file}" \
+        "${mount_point}" \
+        "${source_root}" \
+        -o "${temp_script}"
+    
+    # Execute the generated script
+    if [ -f "${temp_script}" ]; then
+        echo "Executing generated file operations..."
+        bash "${temp_script}"
+        echo "File operations completed successfully"
+    else
+        echo "Error: Failed to generate bash script from YAML filelist"
+        return 1
+    fi
+}
+
+# If script is called directly (not sourced), execute with provided arguments
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    if [ $# -ne 3 ]; then
+        echo "Usage: $0 <yaml_file> <mount_point> <source_root>"
+        echo "  yaml_file:   Path to YAML filelist file"
+        echo "  mount_point: Mount point (destination root)"
+        echo "  source_root: Source root directory (flavor directory)"
+        exit 1
+    fi
+    
+    process_filelist "$1" "$2" "$3"
+fi

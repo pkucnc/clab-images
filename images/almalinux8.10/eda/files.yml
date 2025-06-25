@@ -1,0 +1,24 @@
+# Filelist for AlmaLinux 8.10 EDA flavor
+# This replaces the manual file operations in build.sh
+
+files:
+  # RPM Fusion repository configuration
+  - src: "rpmfusion.repo"
+    dest: "/etc/yum.repos.d/"
+    mode: "644"
+    
+  # User bashrc configuration
+  - src: ".bashrc"
+    dest: "/home/almalinux/"
+    owner: "1000:1000"
+    mode: "644"
+
+# Directory ownership (applied after file operations)
+ownership:
+  - path: "/home/almalinux/.config"
+    owner: "1000:1000"
+    recursive: true
+    
+  - path: "/home/almalinux"
+    owner: "1000:1000"
+    recursive: true

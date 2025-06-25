@@ -9,10 +9,11 @@ PACKAGES=(build-essential)
 SERVICES=(unattended-upgrades.service)
 
 function pre() {
-  cp ${FLAVOR_ROOT}/lcpu.sources ${MOUNT}/etc/apt/sources.list.d/
-  cp ${FLAVOR_ROOT}/90_apt.cfg ${MOUNT}/etc/cloud/cloud.cfg.d/
-  arch-chroot "${MOUNT}" sh -c "$(os_update)"
-  arch-chroot "${MOUNT}" sh -c "$(os_install) lcpu ics-deps unattended-upgrades"
+}
+
+function inchroot() {
+  apt-get update
+  apt-get install -y lcpu ics-deps unattended-upgrades
 }
 
 function post() {

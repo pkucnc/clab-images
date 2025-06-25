@@ -6,7 +6,7 @@ IMAGE_NAME="${DISTRO}-base.qcow2"
 BASE_IMAGE="${BASE_DIR}/${IMAGE_NAME}"
 DISK_SIZE="15G"
 
-# Download the Ubuntu cloud image
+# Download the Almalinux image
 # ${1} - Base directory to store the image
 # ${2} - Distribution (should be "ubuntu")
 # ${3} - Flavor (server, minimal, etc.)
@@ -18,17 +18,17 @@ function download_source() {
     return 0
   fi
   
-  echo "Downloading Ubuntu cloud image for ${flavor}..."
+  echo "Downloading Almalinux image for ${flavor}..."
   
   # Different URLs based on flavor
   wget -q -O "${BASE_IMAGE}" "https://mirrors.pku.edu.cn/almalinux/8.10/cloud/x86_64/images/AlmaLinux-8-GenericCloud-latest.x86_64.qcow2" 
   
-  # Ubuntu cloud images are typically in qcow2 format already
+  # Almalinux images are typically in qcow2 format already
   echo "Download complete: ${BASE_IMAGE}"
   return 0
 }
 
-# Function to resize Ubuntu cloud image
+# Function to resize Almalinux image
 function resize_image() {
   local image_path="${1}"
   local new_size="${2}"

@@ -1,0 +1,28 @@
+# Test filelist configuration
+files:
+  # Simple file copy
+  - src: "test.conf"
+    dest: "/etc/"
+    
+  # File copy with permissions
+  - src: "app.service"
+    dest: "/etc/systemd/system/"
+    mode: "644"
+    
+  # File copy with ownership and create directories
+  - src: ".bashrc"
+    dest: "/home/testuser/"
+    owner: "1000:1000"
+    mode: "644"
+    create_dirs: true
+    
+  # Multiple service files (glob pattern test)
+  - src: "*.service"
+    dest: "/etc/systemd/system/"
+    mode: "644"
+
+# Directory ownership (applied after file operations)
+ownership:
+  - path: "/home/testuser"
+    owner: "1000:1000"
+    recursive: true
