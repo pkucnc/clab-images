@@ -8,20 +8,21 @@ PACKAGES=(qemu-guest-agent)
 SERVICES=(qemu-guest-agent.service)
 
 function pre() {
+  echo "Preparing to build ${IMAGE_NAME} with disk size ${DISK_SIZE}"
 }
 
 function inchroot() {
-  # Install qemu-guest-agent
-  apt-get update
-  apt-get install -y qemu-guest-agent
-
-  sed -i 's|http://%(availability_zone)s.clouds.archive.ubuntu.com/ubuntu/|https://mirrors.lcpu.dev/ubuntu/|g' /etc/cloud/cloud.cfg
-  sed -i 's|http://security.ubuntu.com/ubuntu|https://mirrors.lcpu.dev/ubuntu|g' /etc/cloud/cloud.cfg
-  sed -i 's|http://archive.ubuntu.com/ubuntu|https://mirrors.lcpu.dev/ubuntu|g' /etc/cloud/cloud.cfg
+  echo "Setting up the image environment for ${IMAGE_NAME}..."
+  distribution=$(cat /etc/os-release | grep UBUNTU_CODENAME | cut -d = -f 2)
+  curl https://git.pku.edu.cn/api/packages/lcpu/debian/repository.key -o /etc/apt/keyrings/lcpu.asc
+  echo "deb [signed-by=/etc/apt/keyrings/lcpu.asc] https://git.pku.edu.cn/api/packages/lcpu/debian $distribution main" | tee -a /etc/apt/sources.list.d/lcpu.list
+  apt update
+  apt upgrade -y
+  apt install -y clab-guest-tools
 }
 
 function post() {
   # compress the image, which is qcow2 format
-  qemu-img convert -c -f qcow2 -O qcow2 "${1}" "${2}"
+  qemu-img convert -f qcow2 -O qcow2 -o compression_type=zstd -m 8 "${1}" "${2}"
   rm "${1}"
 }

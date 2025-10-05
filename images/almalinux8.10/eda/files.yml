@@ -7,18 +7,6 @@ files:
     dest: "/etc/yum.repos.d/"
     mode: "644"
     
-  # User bashrc configuration
-  - src: ".bashrc"
-    dest: "/home/almalinux/"
-    owner: "1000:1000"
+  - src: "lmg.service"
+    dest: "/usr/lib/systemd/system/lmg.service"
     mode: "644"
-
-# Directory ownership (applied after file operations)
-ownership:
-  - path: "/home/almalinux/.config"
-    owner: "1000:1000"
-    recursive: true
-    
-  - path: "/home/almalinux"
-    owner: "1000:1000"
-    recursive: true

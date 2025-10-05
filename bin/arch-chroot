@@ -25,6 +25,7 @@ chroot_maybe_add_mount() {
 
 chroot_setup() {
   CHROOT_ACTIVE_MOUNTS=()
+  CHROOT_RESOLV_BACKUP=()
   [[ $(trap -p EXIT) ]] && die '(BUG): attempting to overwrite existing EXIT trap'
   trap 'chroot_teardown' EXIT
 
@@ -40,6 +41,9 @@ chroot_setup() {
 }
 
 chroot_teardown() {
+  # Restore resolv.conf before unmounting
+  chroot_restore_resolv_conf
+
   if (( ${#CHROOT_ACTIVE_MOUNTS[@]} )); then
     umount "${CHROOT_ACTIVE_MOUNTS[@]}"
   fi
@@ -63,6 +67,7 @@ unshare_setup() {
   CHROOT_ACTIVE_MOUNTS=()
   CHROOT_ACTIVE_LAZY=()
   CHROOT_ACTIVE_FILES=()
+  CHROOT_RESOLV_BACKUP=()
   [[ $(trap -p EXIT) ]] && die '(BUG): attempting to overwrite existing EXIT trap'
   trap 'unshare_teardown' EXIT
 
@@ -160,21 +165,76 @@ resolve_link() {
 
 chroot_add_resolv_conf() {
   local chrootdir=$1
-  local src
   local dest="$chrootdir/etc/resolv.conf"
+  local backup_info=""
 
-  src=$(resolve_link /etc/resolv.conf)
-
-  # If we don't have a source resolv.conf file, there's nothing useful we can do.
-  [[ -e $src ]] || return 0
-
-  if [[ ! -e "$dest" && ! -h "$dest" ]]; then
-    # There may be no resolv.conf in the chroot. In this case, we'll just exit.
-    # The chroot environment must not be concerned with DNS resolution.
-    return 0
+  # Get the effective DNS content from the host
+  local host_dns_content
+  if ! host_dns_content=$(cat /etc/resolv.conf 2>/dev/null); then
+    # If we can't read host resolv.conf, use fallback DNS servers
+    host_dns_content="
+nameserver 114.114.114.114"
   fi
 
-  chroot_add_mount "$src" "$dest" -c --bind
+  # Backup the original state of the chroot's resolv.conf
+  if [[ -h "$dest" ]]; then
+    # It's a symlink - save the target
+    local link_target
+    link_target=$(readlink "$dest")
+    backup_info="SYMLINK:$link_target"
+  elif [[ -f "$dest" ]]; then
+    # It's a regular file - save the content
+    local original_content
+    original_content=$(cat "$dest" 2>/dev/null || echo "")
+    backup_info="FILE:$original_content"
+  elif [[ ! -e "$dest" ]]; then
+    # File doesn't exist - mark it as nonexistent for proper cleanup
+    backup_info="NONEXISTENT:"
+  else
+    # Something else (block device, etc.)
+    backup_info="OTHER:"
+  fi
+
+  # Store backup info for restoration
+  CHROOT_RESOLV_BACKUP=("$dest:$backup_info" "${CHROOT_RESOLV_BACKUP[@]}")
+
+  # Remove the existing resolv.conf (symlink or file) if it exists
+  rm -f "$dest"
+
+  # Create a new regular file with the host's DNS content
+  echo "$host_dns_content" > "$dest"
+}
+
+chroot_restore_resolv_conf() {
+  if (( ${#CHROOT_RESOLV_BACKUP[@]} )); then
+    local entry dest backup_type backup_data
+    for entry in "${CHROOT_RESOLV_BACKUP[@]}"; do
+      dest="${entry%%:*}"
+      backup_info="${entry#*:}"
+      backup_type="${backup_info%%:*}"
+      backup_data="${backup_info#*:}"
+
+      # Remove the temporary file we created
+      rm -f "$dest"
+
+      # Restore the original state
+      case "$backup_type" in
+        SYMLINK)
+          ln -sf "$backup_data" "$dest"
+          ;;
+        FILE)
+          echo "$backup_data" > "$dest"
+          ;;
+        NONEXISTENT)
+          # File originally didn't exist - leave it removed
+          ;;
+        OTHER)
+          # Don't restore unknown types
+          ;;
+      esac
+    done
+  fi
+  unset CHROOT_RESOLV_BACKUP
 }
 
 arch-chroot() {

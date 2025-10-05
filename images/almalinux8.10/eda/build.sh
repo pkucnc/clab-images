@@ -21,6 +21,6 @@ function inchroot() {
 
 function post() {
   # Convert raw image to qcow2 format
-  qemu-img convert -c -f qcow2 -O qcow2 "${1}" "${2}"
+  qemu-img convert -m 8 -f qcow2 -O qcow2 "${1}" "${2}"
   rm "${1}"
 }

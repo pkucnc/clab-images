@@ -79,6 +79,11 @@ function resize_image() {
   echo "Resize complete."
 }
 
+function os_change_source(){
+    sed -e 's|^mirrorlist=|#mirrorlist=|g' -id   -i.bak  -e 's|^# baseurl=https://repo.almalinux.org|baseurl=https://mirrors.pku.edu.cn|g' \
+    /etc/yum.repos.d/almalinux.repo    /etc/yum.repos.d/almalinux-powertools.repo
+}
+
 function os_update() {
   echo "dnf update -y"
 }

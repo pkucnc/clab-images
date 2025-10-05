@@ -76,6 +76,14 @@ function resize_image() {
   echo "Resize complete."
 }
 
+function os_change_source() {
+  sed -i 's|http://%(availability_zone)s.clouds.archive.ubuntu.com/ubuntu/|https://mirrors.pku.edu.cn/ubuntu/|g' /etc/cloud/cloud.cfg
+  sed -i 's|http://security.ubuntu.com/ubuntu|https://mirrors.pku.edu.cn/ubuntu|g' /etc/cloud/cloud.cfg
+  sed -i 's|http://archive.ubuntu.com/ubuntu|https://mirrors.pku.edu.cn/ubuntu|g' /etc/cloud/cloud.cfg
+  sed -i 's|http://security.ubuntu.com/ubuntu|https://mirrors.pku.edu.cn/ubuntu|g' /etc/apt/sources.list.d/ubuntu.sources
+  sed -i 's|http://archive.ubuntu.com/ubuntu|https://mirrors.pku.edu.cn/ubuntu|g' /etc/apt/sources.list.d/ubuntu.sources
+}
+
 function os_update() {
   echo "DEBIAN_FRONTEND=noninteractive apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y"
 }

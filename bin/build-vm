@@ -5,7 +5,7 @@
 # errexit: "Exit immediately if [...] command exits with a non-zero status."
 set -o nounset -o errexit
 shopt -s extglob
-set -x
+
 readonly DEFAULT_DISK_SIZE="16G"
 DISK_SIZE="${DISK_SIZE:-${DEFAULT_DISK_SIZE}}"
 
@@ -136,6 +136,7 @@ function create_image() {
   resize_image "${tmp_image}" "${DISK_SIZE}"
   mount_image "${tmp_image}"
 
+  run_function_in_chroot os_change_source
   arch-chroot "${MOUNT}" sh -c "$(os_update)"
 
   if [ 0 -lt "${#PACKAGES[@]}" ]; then

@@ -1,0 +1,8 @@
+# Filelist for AlmaLinux 8.10 EDA flavor
+# This replaces the manual file operations in build.sh
+
+files:
+  # RPM Fusion repository configuration
+  - src: "rpmfusion.repo"
+    dest: "/etc/yum.repos.d/"
+    mode: "644"

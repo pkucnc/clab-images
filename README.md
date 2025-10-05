@@ -26,6 +26,7 @@ DISTRO=<distro>
 BASE_IMAGE=<base_image>
 function download_source(){}
 function resize_image(){}
+function os_change_source(){}
 function os_update(){}
 function os_install(){}
 function os_cleanup(){}
